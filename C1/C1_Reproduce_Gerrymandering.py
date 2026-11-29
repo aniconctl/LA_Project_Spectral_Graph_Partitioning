@@ -4,13 +4,11 @@ to reproduce the partitions in Figures 1.22 and 1.23.
 Rows and columns follow ascending block IDs, 2000 through 2015.
 """
 
-from pathlib import Path
-import csv
 import numpy as np
 
 """
 Book erratum: the prose for Figure 1.22 includes block 2016,
-# but the sample graph contains only block IDs 2000 through 2015.
+but the sample graph contains only block IDs 2000 through 2015.
 """
 
 BLOCKS = list(range(2000, 2016))
@@ -39,28 +37,47 @@ for block_i, block_j in EDGE_PAIRS:
 
 degrees = A.sum(axis=1)
 L = np.diag(degrees) - A
-output_dir = Path(__file__).resolve().parent
 
 def fiedler_eigenpair(laplacian):
     """Return the pair {lambda_2; its unit Fiedler vector}"""
     eigenvalues, eigenvectors = np.linalg.eigh(laplacian)
     vector = eigenvectors[:, 1].copy()
-
     # Choose the first listed vertex positive.
     if vector[0] < 0:
         vector *= -1
-
     return float(eigenvalues[1]), vector
 
 def sign_partition(labels, vector, positive_name, negative_name):
     """Split vertices at zero and return groups plus label assignments"""
     positive = [label for label, value in zip(labels, vector) if value >= 0]
     negative = [label for label, value in zip(labels, vector) if value < 0]
-
     assignments = {label: positive_name for label in positive}
     assignments.update({label: negative_name for label in negative})
-
     return positive, negative, assignments
+
+def print_labeled_matrix(title, labels, matrix):
+    """Print a matrix to the terminal with block IDs as row and column labels"""
+    print(f"\n{title}")
+    header = f"{'block_id':>8} " + " ".join(f"{label:>5}" for label in labels)
+    print(header)
+    for block_id, row in zip(labels, matrix):
+        row_str = " ".join(f"{val:>5}" for val in row.tolist())
+        print(f"{block_id:>8} {row_str}")
+
+def print_edge_list(title, edges):
+    """Print an edge list cleanly to the terminal"""
+    print(f"\n{title} ({len(edges)} edges)")
+    for idx in range(0, len(edges), 4):
+        chunk = "  ".join(f"({u}, {v})" for u, v in edges[idx:idx + 4])
+        print(f"  {chunk}")
+
+
+def print_fiedler_table(title, labels, vector, assignments):
+    """Print Fiedler vector components and cluster assignments"""
+    print(f"\n{title}")
+    print(f"{'block_id':>8} {'fiedler_component':>18} {'cluster':>8}")
+    for block, value in zip(labels, vector):
+        print(f"{block:>8} {value:>18.3f} {assignments[block]:>8}")
 
 # First split: calculate G1 and G2 from the full graph's Fiedler vector
 lambda2_full, fiedler_full = fiedler_eigenpair(L)
@@ -83,54 +100,53 @@ g1a_blocks, g1b_blocks, g1_assignments = sign_partition(g1_blocks, fiedler_g1, "
 # Figure 1.23 keeps G2 and splits G1 into G1a and G1b.
 figure_1_23_partitions = {"G1a": g1a_blocks, "G1b": g1b_blocks, "G2": g2_blocks}
 
-# Save the full graph and the G1 subgraph matrices
-def write_labeled_matrix(filename, labels, matrix):
-    """Write a matrix CSV with block IDs as row and column labels"""
-    with (output_dir / filename).open("w", newline="", encoding="utf-8") as file:
-        writer = csv.writer(file)
-        writer.writerow(["block_id", *labels])
-        for block_id, row in zip(labels, matrix):
-            writer.writerow([block_id, *row.tolist()])
-
-write_labeled_matrix("binary_adjacency_A.csv", BLOCKS, A)
-write_labeled_matrix("laplacian_L.csv", BLOCKS, L)
-write_labeled_matrix("figure_1_23_g1_subgraph_adjacency.csv", g1_blocks, g1_adjacency)
-write_labeled_matrix("figure_1_23_g1_subgraph_laplacian.csv", g1_blocks, g1_laplacian)
-
-with (output_dir / "edge_list.csv").open("w", newline="", encoding="utf-8") as file:
-    writer = csv.writer(file)
-    writer.writerow(["block_i", "block_j"])
-    writer.writerows(EDGE_PAIRS)
-
-with (output_dir / "figure_1_23_g1_subgraph_edges.csv").open("w", newline="", encoding="utf-8") as file:
-    writer = csv.writer(file)
-    writer.writerow(["block_i", "block_j"])
-    writer.writerows(g1_edge_pairs)
-
-with (output_dir / "fiedler_results.csv").open("w", newline="", encoding="utf-8") as file:
-    writer = csv.writer(file)
-    writer.writerow(["graph", "block_id", "lambda_2", "fiedler_component", "cluster"])
-
-    for block, value in zip(BLOCKS, fiedler_full):
-        writer.writerow(
-            ["full_graph", block, f"{lambda2_full:.3f}", f"{value:.3f}", full_assignments[block]]
-        )
-
-    for block, value in zip(g1_blocks, fiedler_g1):
-        writer.writerow(
-            ["g1_subgraph", block, f"{lambda2_g1:.3f}", f"{value:.3f}", g1_assignments[block]]
-        )
-
-print(f"Full sample: {len(BLOCKS)} vertices, {len(EDGE_PAIRS)} edges")
+# ==============================================================================
+# 1. FULL GRAPH REPRESENTATION
+# ==============================================================================
+print("======================================================================")
+print("1. FULL CENSUS GRAPH (BLOCKS 2000-2015)")
+print("======================================================================")
+print(f"Vertices: {len(BLOCKS)} | Edges: {len(EDGE_PAIRS)}")
 print("Degree sequence:", degrees.tolist())
-print(f"Figure 1.22 Fiedler value (lambda_2): {lambda2_full:.3f}")
-print("Figure 1.22 G1:", g1_blocks)
-print("Figure 1.22 G2:", g2_blocks)
-print("Figure 1.22 Fiedler vector:", dict(zip(BLOCKS, np.round(fiedler_full, 3))))
-print(f"Figure 1.23 G1 subgraph Fiedler value (lambda_2): {lambda2_g1:.3f}")
-print("Figure 1.23 G1a:", g1a_blocks)
-print("Figure 1.23 G1b:", g1b_blocks)
-print("Figure 1.23 retained G2:", g2_blocks)
-print("Figure 1.23 three-cluster partition:", figure_1_23_partitions)
-print(f"G1 subgraph: {len(g1_blocks)} vertices, " f"{len(g1_edge_pairs)} induced edges")
-print("Wrote matrices, edge lists, and Fiedler results to", output_dir)
+print_edge_list("Full Graph Edge List", EDGE_PAIRS)
+print_labeled_matrix("Binary Adjacency Matrix (A)", BLOCKS, A)
+print_labeled_matrix("Laplacian Matrix (L)", BLOCKS, L)
+
+# ==============================================================================
+# 2. STAGE 1 PARTITION — FIGURE 1.22
+# ==============================================================================
+print("\n======================================================================")
+print("2. STAGE 1 SPLIT — FIGURE 1.22 (FULL GRAPH FIEDLER PARTITION)")
+print("======================================================================")
+print(f"Fiedler value (lambda_2): {lambda2_full:.3f}")
+print("G1 (positive components):", g1_blocks)
+print("G2 (negative components):", g2_blocks)
+print_fiedler_table("Full Graph Fiedler Vector & Assignments", BLOCKS, fiedler_full, full_assignments)
+
+# ==============================================================================
+# 3. STAGE 2 INDUCED SUBGRAPH (G1)
+# ==============================================================================
+print("\n======================================================================")
+print("3. STAGE 2 INDUCED SUBGRAPH (G1)")
+print("======================================================================")
+print(f"G1 subgraph vertices: {len(g1_blocks)} | Induced edges: {len(g1_edge_pairs)}")
+print("G1 degree sequence:", g1_degrees.tolist())
+print_edge_list("G1 Subgraph Edge List", g1_edge_pairs)
+print_labeled_matrix("G1 Subgraph Adjacency Matrix", g1_blocks, g1_adjacency)
+print_labeled_matrix("G1 Subgraph Laplacian Matrix", g1_blocks, g1_laplacian)
+
+# ==============================================================================
+# 4. STAGE 2 PARTITION & FINAL CLUSTERS — FIGURE 1.23
+# ==============================================================================
+print("\n======================================================================")
+print("4. STAGE 2 SPLIT & FINAL CLUSTERS — FIGURE 1.23")
+print("======================================================================")
+print(f"G1 subgraph Fiedler value (lambda_2): {lambda2_g1:.3f}")
+print("G1a (positive components):", g1a_blocks)
+print("G1b (negative components):", g1b_blocks)
+print("Retained G2:", g2_blocks)
+print_fiedler_table("G1 Subgraph Fiedler Vector & Assignments", g1_blocks, fiedler_g1, g1_assignments)
+
+print("\nFinal Three-Cluster Partition (Figure 1.23):")
+for cluster_name, blocks in figure_1_23_partitions.items():
+    print(f"  {cluster_name:<4}: {blocks}")
