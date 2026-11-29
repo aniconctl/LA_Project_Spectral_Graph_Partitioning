@@ -91,13 +91,7 @@ Three clusters:
 Run from the repository root:
 
 ```bash
-python C3_Normalized_Laplacian_Partition.py
-```
-
-or, for Windows:
-
-```bash
-py C3_Normalized_Laplacian_Partition.py
+python C3/C3_Normalized_Laplacian_Partition.py
 ```
 
 This code requires `numpy`, `networkx`, `matplotlib`.
