@@ -8,25 +8,23 @@ This repository contains the Python code, graph data, and generated numerical an
 - **`C2/` - population balance.** Tests synthetic populations on the same graph, compares boundary moves, and checks population balance and contiguity.
 - **`C3/` - normalized Laplacian.** Compares ordinary and normalized Fiedler sign cuts, recursive three-cluster partitions, sweep thresholds, and exhaustive two-way cut scores.
 - **`exercise4_eigensolver.py`** reproduces the ten-vertex Laplacian eigenpair.
+- **`exercise6_reachability.py`** reproduces the reachability matrices from $R_1$ to $R_3$ and their row sums.
 - **`exercise6_marmot.py`** constructs the 15-vertex unweighted marmot graph, computes short-walk reachability, and recursively splits induced subgraphs.
 - **`exercise8_weighted.py`** constructs the weighted marmot graph from the interaction counts, computes the corrected weighted Laplacian and Fiedler partition, checks sweep cuts, and exhaustively checks the weighted and unweighted product-ratio minima.
-- **`run_all.py`** runs the exercise scripts, C1, C2, and C3 in sequence.
 
 ## Reproduce the results
 
 Use Python 3.10 or newer. Install `numpy`, `networkx`, and `matplotlib`, then run from the repository root:
-
 ```bash
-python run_all.py
+python <relative-path-to-script>
 ```
 
 or, for Windows:
-
 ```bash
-py run_all.py
+py <relative-path-to-script>
 ```
 
-The command runs each analysis in the corresponding `C1/`, `C2/`, or `C3/` folder. Individual scripts can also be run from any directory by passing their repository-relative paths to Python. The exercise scripts use `numpy`; C2 and C3 also use `networkx`, and C3 uses `matplotlib` to draw figures.
+The exercise scripts use `numpy`; C2 and C3 also use `networkx`, and C3 uses `matplotlib` to draw figures.
 
 ## Data and scope
 
