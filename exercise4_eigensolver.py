@@ -16,7 +16,7 @@ A = np.array([
 L = np.diag(A.sum(axis=1)) - A
 values, vectors = np.linalg.eigh(L)
 vector = vectors[:, 1].copy()
-if vector[0] < 0:
+if vector[0] > 0:
     vector *= -1
 
 print("Exercise 4")

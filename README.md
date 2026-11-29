@@ -4,7 +4,7 @@ This repository contains the Python code, graph data, and generated numerical an
 
 ## Repository guide
 
-- **`C1/` - census-block graph.** Builds the 16-block adjacency and Laplacian matrices, computes the Fiedler partitions, and writes the edge list, matrices, and eigenvector results used for the three-district partition.
+- **`C1/` - census-block graph.** Builds the 16-block adjacency and Laplacian matrices, computes the Fiedler partitions, and prints the edge list, matrices, and eigenvector results used for the three-district partition.
 - **`C2/` - population balance.** Tests synthetic populations on the same graph, compares boundary moves, and checks population balance and contiguity.
 - **`C3/` - normalized Laplacian.** Compares ordinary and normalized Fiedler sign cuts, recursive three-cluster partitions, sweep thresholds, and exhaustive two-way cut scores.
 - **`exercise4_eigensolver.py`** reproduces the ten-vertex Laplacian eigenpair.
