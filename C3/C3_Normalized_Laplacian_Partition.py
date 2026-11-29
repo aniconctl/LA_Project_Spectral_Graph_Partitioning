@@ -15,13 +15,8 @@ The third run is a small extension: it explains why C1 and C3 differ.
 Run:  python C3_Normalized_Laplacian_Partition.py   (needs numpy, networkx, matplotlib)
 """
 
-from pathlib import Path
-import csv
 import numpy as np
 import networkx as nx
-import matplotlib
-
-matplotlib.use("Agg")  # save figures to files, no window needed
 import matplotlib.pyplot as plt
 
 # ---------------------------------------------------------------------------
@@ -49,7 +44,7 @@ A = np.zeros((len(BLOCKS), len(BLOCKS)))
 for block_i, block_j in EDGE_PAIRS:
     A[index[block_i], index[block_j]] = A[index[block_j], index[block_i]] = 1
 
-output_dir = Path(__file__).resolve().parent
+DEGREES = A.sum(axis=1)
 
 
 # ---------------------------------------------------------------------------
@@ -143,9 +138,6 @@ def two_step_partition(normalized, rule):
 # ---------------------------------------------------------------------------
 # 4. Quality measures of a partition (all computed on the FULL graph)
 # ---------------------------------------------------------------------------
-DEGREES = A.sum(axis=1)
-
-
 def partition_metrics(parts):
     """cut edges, RatioCut and Ncut of a list of parts that covers all blocks.
 
@@ -160,8 +152,12 @@ def partition_metrics(parts):
         cut_sum += cut
         ratio_cut += cut / inside.sum()
         ncut += cut / DEGREES[inside].sum()
-    return {"sizes": [len(p) for p in parts], "cut_edges": int(cut_sum / 2),
-            "ratiocut": ratio_cut, "ncut": ncut}
+    return {
+        "sizes": [len(p) for p in parts],
+        "cut_edges": int(cut_sum / 2),
+        "ratiocut": ratio_cut,
+        "ncut": ncut,
+    }
 
 
 def best_two_way_partitions():
@@ -184,61 +180,125 @@ def best_two_way_partitions():
 
 
 # ---------------------------------------------------------------------------
-# 5. Run everything
+# 5. Terminal formatting helpers
 # ---------------------------------------------------------------------------
+def print_matrix(title, labels, matrix):
+    """Print a labeled floating-point matrix cleanly to the terminal."""
+    print(f"\n{title}")
+    header = f"{'block_id':>8} " + " ".join(f"{label:>7}" for label in labels)
+    print(header)
+    for block_id, row in zip(labels, matrix):
+        row_str = " ".join(f"{val:>7.3f}" for val in row)
+        print(f"{block_id:>8} {row_str}")
+
+
+def print_fiedler_table(stage_title, labels, lambda_val, y_vec, pos_label, neg_label, pos_set):
+    """Print Fiedler eigenvalue, eigenvector components, and assigned clusters."""
+    print(f"\n  {stage_title} (lambda_2 = {lambda_val:.3f})")
+    print(f"  {'block_id':>8} {'fiedler_component':>18} {'cluster':>8}")
+    for block, val in zip(labels, y_vec):
+        cluster = pos_label if block in pos_set else neg_label
+        print(f"  {block:>8} {val:>18.3f} {cluster:>8}")
+
+
+def print_comparison_table(title, group):
+    """Print partition sizes, cut metrics, and exact cluster memberships."""
+    print(f"\n{title}")
+    print(f"{'Partition':<30} {'Sizes':>9} {'Cut':>5} {'RatioCut':>10} {'Ncut':>10}  Clusters")
+    print("-" * 115)
+    for name, parts in group.items():
+        m = partition_metrics(parts)
+        sizes_str = "-".join(map(str, m["sizes"]))
+        clusters_str = " | ".join(" ".join(map(str, p)) for p in parts)
+        print(
+            f"{name:<30} {sizes_str:>9} {m['cut_edges']:>5} "
+            f"{m['ratiocut']:>10.3f} {m['ncut']:>10.3f}  {clusters_str}"
+        )
+
+
+# ---------------------------------------------------------------------------
+# 6. Run everything
+# ---------------------------------------------------------------------------
+L_norm = normalized_laplacian(A)
+
 RUNS = {
-    "C1": two_step_partition(normalized=False, rule="sign"),
-    "C3": two_step_partition(normalized=True, rule="sign"),
-    "C3 sweep": two_step_partition(normalized=True, rule="sweep"),
+    "C1 (standard Laplacian, sign rule)": two_step_partition(normalized=False, rule="sign"),
+    "C3 (normalized Laplacian, sign rule)": two_step_partition(normalized=True, rule="sign"),
+    "C3 sweep (normalized Laplacian, best Ncut)": two_step_partition(normalized=True, rule="sweep"),
 }
 best = best_two_way_partitions()
 
-two_way = {name: [run["G1"], run["G2"]] for name, run in RUNS.items()}
-two_way["Optimum Ncut (brute force)"] = list(best["best Ncut"])
-two_way["Optimum RatioCut (brute force)"] = list(best["best RatioCut"])
-three_way = {name: [run["G1a"], run["G1b"], run["G2"]] for name, run in RUNS.items()}
+two_way = {
+    "C1": [RUNS["C1 (standard Laplacian, sign rule)"]["G1"], RUNS["C1 (standard Laplacian, sign rule)"]["G2"]],
+    "C3": [RUNS["C3 (normalized Laplacian, sign rule)"]["G1"], RUNS["C3 (normalized Laplacian, sign rule)"]["G2"]],
+    "C3 sweep": [RUNS["C3 sweep (normalized Laplacian, best Ncut)"]["G1"], RUNS["C3 sweep (normalized Laplacian, best Ncut)"]["G2"]],
+    "Optimum Ncut (brute force)": list(best["best Ncut"]),
+    "Optimum RatioCut (brute force)": list(best["best RatioCut"]),
+}
+
+three_way = {
+    "C1": [
+        RUNS["C1 (standard Laplacian, sign rule)"]["G1a"],
+        RUNS["C1 (standard Laplacian, sign rule)"]["G1b"],
+        RUNS["C1 (standard Laplacian, sign rule)"]["G2"],
+    ],
+    "C3": [
+        RUNS["C3 (normalized Laplacian, sign rule)"]["G1a"],
+        RUNS["C3 (normalized Laplacian, sign rule)"]["G1b"],
+        RUNS["C3 (normalized Laplacian, sign rule)"]["G2"],
+    ],
+    "C3 sweep": [
+        RUNS["C3 sweep (normalized Laplacian, best Ncut)"]["G1a"],
+        RUNS["C3 sweep (normalized Laplacian, best Ncut)"]["G1b"],
+        RUNS["C3 sweep (normalized Laplacian, best Ncut)"]["G2"],
+    ],
+}
 
 graph = nx.Graph()
 graph.add_nodes_from(BLOCKS)
 graph.add_edges_from(EDGE_PAIRS)
 best_ncut_connected = all(nx.is_connected(graph.subgraph(p)) for p in best["best Ncut"])
 
-# ---------------------------------------------------------------------------
-# 6. Save tables
-# ---------------------------------------------------------------------------
-with (output_dir / "c3_normalized_laplacian.csv").open("w", newline="", encoding="utf-8") as file:
-    writer = csv.writer(file)
-    writer.writerow(["block_id", *BLOCKS])
-    for block, row in zip(BLOCKS, normalized_laplacian(A)):
-        writer.writerow([block, *[f"{v:.3f}" for v in row]])
-
-with (output_dir / "c3_fiedler_results.csv").open("w", newline="", encoding="utf-8") as file:
-    writer = csv.writer(file)
-    writer.writerow(["run", "graph", "block_id", "lambda_2", "fiedler_component", "cluster"])
-    for name, run in RUNS.items():
-        for block, value in zip(BLOCKS, run["y_full"]):
-            cluster = "G1" if block in run["G1"] else "G2"
-            writer.writerow([name, "full_graph", block, f"{run['lambda_full']:.3f}",
-                             f"{value:.3f}", cluster])
-        for block, value in zip(run["G1"], run["y_g1"]):
-            cluster = "G1a" if block in run["G1a"] else "G1b"
-            writer.writerow([name, "g1_subgraph", block, f"{run['lambda_g1']:.3f}",
-                             f"{value:.3f}", cluster])
-
-with (output_dir / "c3_comparison_metrics.csv").open("w", newline="", encoding="utf-8") as file:
-    writer = csv.writer(file)
-    writer.writerow(["partition", "number_of_clusters", "clusters", "sizes",
-                     "cut_edges", "ratiocut", "ncut"])
-    for group in (two_way, three_way):
-        for name, parts in group.items():
-            m = partition_metrics(parts)
-            writer.writerow([name, len(parts), " | ".join(" ".join(map(str, p)) for p in parts),
-                             "-".join(map(str, m["sizes"])), m["cut_edges"],
-                             f"{m['ratiocut']:.3f}", f"{m['ncut']:.3f}"])
-
 
 # ---------------------------------------------------------------------------
-# 7. Figures
+# 7. Print results in sequence
+# ---------------------------------------------------------------------------
+print("===================================================================================================================")
+print("1. FULL CENSUS GRAPH & NORMALIZED LAPLACIAN (BLOCKS 2000-2015)")
+print("===================================================================================================================")
+print(f"Vertices: {len(BLOCKS)} | Edges: {len(EDGE_PAIRS)} | Total volume (sum of degrees): {int(DEGREES.sum())}")
+print("Degree sequence:", DEGREES.astype(int).tolist())
+print_matrix("Normalized Laplacian Matrix (L_norm = D^(-1/2) L D^(-1/2))", BLOCKS, L_norm)
+
+print("\n===================================================================================================================")
+print("2. TWO-STEP SPECTRAL PARTITION RUNS (STAGE 1: G1/G2 -> STAGE 2: G1a/G1b)")
+print("===================================================================================================================")
+for run_title, run in RUNS.items():
+    print(f"\n--- {run_title} ---")
+    print(f"  Stage 1 (Full Graph) -> G1: {run['G1']}")
+    print(f"                          G2: {run['G2']}")
+    print_fiedler_table(
+        "Stage 1 Fiedler Vector (Full Graph)",
+        BLOCKS, run["lambda_full"], run["y_full"], "G1", "G2", set(run["G1"])
+    )
+
+    print(f"\n  Stage 2 (G1 Subgraph) -> G1a: {run['G1a']}")
+    print(f"                           G1b: {run['G1b']}")
+    print_fiedler_table(
+        "Stage 2 Fiedler Vector (G1 Subgraph)",
+        run["G1"], run["lambda_g1"], run["y_g1"], "G1a", "G1b", set(run["G1a"])
+    )
+
+print("\n===================================================================================================================")
+print("3. PARTITION QUALITY COMPARISON & BRUTE-FORCE BENCHMARKS")
+print("===================================================================================================================")
+print_comparison_table("Two-Cluster Partitions (Stage 1)", two_way)
+print(f"\nBest-Ncut brute-force split has two connected subgraphs: {best_ncut_connected}")
+print_comparison_table("Three-Cluster Partitions (Stage 2: G1a | G1b | G2)", three_way)
+
+
+# ---------------------------------------------------------------------------
+# 8. Display figures in interactive windows/tabs
 # ---------------------------------------------------------------------------
 POSITIONS = nx.spring_layout(graph, seed=3, k=0.9, iterations=300)  # same layout in every panel
 COLORS = {"G1": "#4C78A8", "G2": "#F58518", "G1a": "#4C78A8", "G1b": "#54A24B"}
@@ -265,8 +325,10 @@ def draw_partition(ax, parts, names, title, compare_with=None):
     return label_of
 
 
-def make_figure(filename, columns, suptitle):
+def make_figure(window_title, columns, suptitle):
     fig, axes = plt.subplots(1, len(columns), figsize=(5.2 * len(columns), 5.2))
+    if fig.canvas.manager is not None:
+        fig.canvas.manager.set_window_title(window_title)
     reference = None
     for ax, (title, parts, names) in zip(axes, columns):
         label_of = draw_partition(ax, parts, names, title, compare_with=reference)
@@ -275,25 +337,36 @@ def make_figure(filename, columns, suptitle):
     fig.text(0.5, 0.01, "dashed red = cut edge;  black ring = block placed differently than in C1",
              ha="center", fontsize=9)
     fig.tight_layout(rect=(0, 0.04, 1, 0.95))
-    fig.savefig(output_dir / filename, dpi=200)
-    plt.close(fig)
 
 
-r1, r3, rs = RUNS["C1"], RUNS["C3"], RUNS["C3 sweep"]
-make_figure("c3_figure_two_clusters.png",
-            [("C1: standard Laplacian, sign rule", [r1["G1"], r1["G2"]], ["G1", "G2"]),
-             ("C3: normalized Laplacian, sign rule", [r3["G1"], r3["G2"]], ["G1", "G2"]),
-             ("C3 sweep: normalized, best threshold", [rs["G1"], rs["G2"]], ["G1", "G2"])],
-            "Two clusters of the 16 census blocks")
-make_figure("c3_figure_three_clusters.png",
-            [("C1: standard Laplacian", [r1["G1a"], r1["G1b"], r1["G2"]], ["G1a", "G1b", "G2"]),
-             ("C3: normalized, sign rule", [r3["G1a"], r3["G1b"], r3["G2"]], ["G1a", "G1b", "G2"]),
-             ("C3 sweep: normalized, best threshold", [rs["G1a"], rs["G1b"], rs["G2"]],
-              ["G1a", "G1b", "G2"])],
-            "Three clusters (G1 split again, as in Figure 1.23)")
+r1 = RUNS["C1 (standard Laplacian, sign rule)"]
+r3 = RUNS["C3 (normalized Laplacian, sign rule)"]
+rs = RUNS["C3 sweep (normalized Laplacian, best Ncut)"]
+
+make_figure(
+    "Figure 1: Two-Cluster Partitions",
+    [
+        ("C1: standard Laplacian, sign rule", [r1["G1"], r1["G2"]], ["G1", "G2"]),
+        ("C3: normalized Laplacian, sign rule", [r3["G1"], r3["G2"]], ["G1", "G2"]),
+        ("C3 sweep: normalized, best threshold", [rs["G1"], rs["G2"]], ["G1", "G2"]),
+    ],
+    "Two clusters of the 16 census blocks",
+)
+
+make_figure(
+    "Figure 2: Three-Cluster Partitions",
+    [
+        ("C1: standard Laplacian", [r1["G1a"], r1["G1b"], r1["G2"]], ["G1a", "G1b", "G2"]),
+        ("C3: normalized, sign rule", [r3["G1a"], r3["G1b"], r3["G2"]], ["G1a", "G1b", "G2"]),
+        ("C3 sweep: normalized, best threshold", [rs["G1a"], rs["G1b"], rs["G2"]], ["G1a", "G1b", "G2"]),
+    ],
+    "Three clusters (G1 split again, as in Figure 1.23)",
+)
 
 # Fiedler vectors side by side: which blocks are close to zero?
 fig, axes = plt.subplots(2, 1, figsize=(10, 6.2), sharex=True)
+if fig.canvas.manager is not None:
+    fig.canvas.manager.set_window_title("Figure 3: Fiedler Vectors (L vs L_norm)")
 for ax, (title, run, key) in zip(axes, [("C1: Fiedler vector of L", r1, "y_full"),
                                         ("C3: Fiedler vector of L_norm", r3, "y_full")]):
     values = run[key]
@@ -308,29 +381,5 @@ for ax, (title, run, key) in zip(axes, [("C1: Fiedler vector of L", r1, "y_full"
                         va="bottom" if v >= 0 else "top", fontsize=8)
 axes[1].set_xlabel("census block ID (blue: >= 0, orange: < 0)")
 fig.tight_layout()
-fig.savefig(output_dir / "c3_figure_fiedler_vectors.png", dpi=200)
-plt.close(fig)
 
-# ---------------------------------------------------------------------------
-# 8. Print a summary
-# ---------------------------------------------------------------------------
-for name, run in RUNS.items():
-    print(f"\n=== {name} ===")
-    print(f"lambda_2 (full graph) = {run['lambda_full']:.3f},  "
-          f"lambda_2 (G1 subgraph) = {run['lambda_g1']:.3f}")
-    print("G1 :", run["G1"])
-    print("G2 :", run["G2"])
-    print("G1a:", run["G1a"])
-    print("G1b:", run["G1b"])
-print("\n=== Two clusters ===")
-for name, parts in two_way.items():
-    m = partition_metrics(parts)
-    print(f"{name:32s} sizes {m['sizes']}  cut {m['cut_edges']}  "
-          f"RatioCut {m['ratiocut']:.3f}  Ncut {m['ncut']:.3f}")
-print("Best-Ncut split has two connected parts:", best_ncut_connected)
-print("\n=== Three clusters ===")
-for name, parts in three_way.items():
-    m = partition_metrics(parts)
-    print(f"{name:32s} sizes {m['sizes']}  cut {m['cut_edges']}  "
-          f"RatioCut {m['ratiocut']:.3f}  Ncut {m['ncut']:.3f}")
-print("\nWrote tables and figures to", output_dir)
+plt.show()
