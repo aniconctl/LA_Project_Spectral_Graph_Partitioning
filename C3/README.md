@@ -21,7 +21,7 @@ Everything here is produced by `C3_Normalized_Laplacian_Partition.py`. The graph
 * Two facts that explain the difference:
   1. For `L`, the Fiedler vector satisfies `sum_i y_i = 0` (it is orthogonal to the all-ones vector). For `L_norm`, it satisfies `sum_i sqrt(d_i) y_i = 0`. So, in C3, each block counts proportionally to its **degree**, and "balanced around zero" now means balanced in total degree.
   2. If `x = D^(-1/2) y`, then `L x = lambda D x`. Because `D^(-1/2)` has positive entries, `x` and `y` have the same signs, so using `x` instead of `y` would not change the sign partition.
-* The eigenvalues of `L_norm` are between 0 and 2, so the values of lambda_2 of the two Laplacians cannot be compared with each other. For the full graph: $\lambda_2(L) = 0.338$, $\lambda_2(L_norm) = 0.146$.
+* The eigenvalues of `L_norm` are between 0 and 2, so the values of lambda_2 of the two Laplacians cannot be compared with each other. For the full graph: $\lambda_2(L) = 0.338$, $\lambda_2(L_{norm}) = 0.146$.
 
 ## 3. Results
 
