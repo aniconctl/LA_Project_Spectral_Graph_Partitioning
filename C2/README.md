@@ -62,9 +62,17 @@ Because $P(G_1) > P(G_2)$, we evaluate moving a single boundary block from the o
 | Move block `2010` ($G_1 \to G_2$) | 1100 (10) | 900 (6) | 200 | 10.000 | 20.000 | 4 | Yes |
 | **Move block `2004` ($G_1 \to G_2$)** | **1020 (10)** | **980 (6)** | **40** | **2.000** | **4.000** | **5** | **Yes** |
 
-### Conclusion
+## 5. Conclusion
 Reassigning boundary block **`2004`** from $G_1$ to $G_2$ produces the most balanced contiguous districts:
 - **$G_1'$ (10 blocks):** `{2000, 2001, 2002, 2003, 2010, 2011, 2012, 2013, 2014, 2015}` $\rightarrow P(G_1') = 1020$
 - **$G_2'$ (6 blocks):** `{2004, 2005, 2006, 2007, 2008, 2009}` $\rightarrow P(G_2') = 980$
 
 This reduces the overall population deviation $\Delta$ from **56.000%** down to **4.000%** (well within the 10% threshold), at the modest trade-off of increasing the graph cut size from 3 to 5 edges.
+
+## 6. Requirements & Usage
+
+Requires Python 3.10 or newer and `networkx`. Run from the repository root:
+
+```bash
+python C2/C2_Population_Balance.py
+```
