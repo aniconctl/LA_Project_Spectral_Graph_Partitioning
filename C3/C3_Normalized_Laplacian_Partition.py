@@ -263,16 +263,16 @@ best_ncut_connected = all(nx.is_connected(graph.subgraph(p)) for p in best["best
 # ---------------------------------------------------------------------------
 # 7. Print results in sequence
 # ---------------------------------------------------------------------------
-print("===================================================================================================================")
+print("=" * 72)
 print("1. FULL CENSUS GRAPH & NORMALIZED LAPLACIAN (BLOCKS 2000-2015)")
-print("===================================================================================================================")
+print("=" * 72)
 print(f"Vertices: {len(BLOCKS)} | Edges: {len(EDGE_PAIRS)} | Total volume (sum of degrees): {int(DEGREES.sum())}")
 print("Degree sequence:", DEGREES.astype(int).tolist())
 print_matrix("Normalized Laplacian Matrix (L_norm = D^(-1/2) L D^(-1/2))", BLOCKS, L_norm)
 
-print("\n===================================================================================================================")
+print("\n" + "=" * 72)
 print("2. TWO-STEP SPECTRAL PARTITION RUNS (STAGE 1: G1/G2 -> STAGE 2: G1a/G1b)")
-print("===================================================================================================================")
+print("=" * 72)
 for run_title, run in RUNS.items():
     print(f"\n--- {run_title} ---")
     print(f"  Stage 1 (Full Graph) -> G1: {run['G1']}")
@@ -289,9 +289,9 @@ for run_title, run in RUNS.items():
         run["G1"], run["lambda_g1"], run["y_g1"], "G1a", "G1b", set(run["G1a"])
     )
 
-print("\n===================================================================================================================")
+print("\n" + "=" * 72)
 print("3. PARTITION QUALITY COMPARISON & BRUTE-FORCE BENCHMARKS")
-print("===================================================================================================================")
+print("=" * 72)
 print_comparison_table("Two-Cluster Partitions (Stage 1)", two_way)
 print(f"\nBest-Ncut brute-force split has two connected subgraphs: {best_ncut_connected}")
 print_comparison_table("Three-Cluster Partitions (Stage 2: G1a | G1b | G2)", three_way)
