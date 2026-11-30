@@ -113,10 +113,10 @@ print_labeled_matrix("Binary Adjacency Matrix (A)", BLOCKS, A)
 print_labeled_matrix("Laplacian Matrix (L)", BLOCKS, L)
 
 # ==============================================================================
-# 2. STAGE 1 PARTITION — FIGURE 1.22
+# 2. STAGE 1 PARTITION --- FIGURE 1.22
 # ==============================================================================
 print("\n======================================================================")
-print("2. STAGE 1 SPLIT — FIGURE 1.22 (FULL GRAPH FIEDLER PARTITION)")
+print("2. STAGE 1 SPLIT --- FIGURE 1.22 (FULL GRAPH FIEDLER PARTITION)")
 print("======================================================================")
 print(f"Fiedler value (lambda_2): {lambda2_full:.3f}")
 print("G1 (positive components):", g1_blocks)
@@ -136,10 +136,10 @@ print_labeled_matrix("G1 Subgraph Adjacency Matrix", g1_blocks, g1_adjacency)
 print_labeled_matrix("G1 Subgraph Laplacian Matrix", g1_blocks, g1_laplacian)
 
 # ==============================================================================
-# 4. STAGE 2 PARTITION & FINAL CLUSTERS — FIGURE 1.23
+# 4. STAGE 2 PARTITION & FINAL CLUSTERS --- FIGURE 1.23
 # ==============================================================================
 print("\n======================================================================")
-print("4. STAGE 2 SPLIT & FINAL CLUSTERS — FIGURE 1.23")
+print("4. STAGE 2 SPLIT & FINAL CLUSTERS --- FIGURE 1.23")
 print("======================================================================")
 print(f"G1 subgraph Fiedler value (lambda_2): {lambda2_g1:.3f}")
 print("G1a (positive components):", g1a_blocks)
